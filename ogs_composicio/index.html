@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSP · Percentatges automàtics (Persones, Membres, Partícips)</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Icons & ExcelJS (100% client-side, sense servidor) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+</head>
+
+<body>
+    <div class="app-shell">
+        <!-- Top Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="brand-badge">RSP</div>
+                <div>
+                    <h1>Percentatges automàtics · OGS</h1>
+                    <p id="entitySubtitle" class="entity-subtitle">Cap entitat carregada — introdueix dades manualment o
+                        carrega des de Dades Obertes</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button id="btnLoadAPI" class="btn btn-accent"
+                    title="Carregar dades reals d'una entitat des de Dades Obertes">
+                    <i data-lucide="cloud-download"></i>
+                    <span>Carregar de Dades Obertes</span>
+                </button>
+                <button id="btnImportExcel" class="btn btn-secondary"
+                    title="Carregar un fitxer Excel (.xlsx) desat prèviament per continuar treballant">
+                    <i data-lucide="file-up"></i>
+                    <span>Carregar Excel</span>
+                </button>
+                <input type="file" id="excelFileInput" accept=".xlsx" class="hidden">
+                <button id="btnNewBlank" class="btn btn-secondary" title="Començar una taula buida des de zero">
+                    <i data-lucide="file-plus"></i>
+                    <span>Nou en blanc</span>
+                </button>
+                <button id="btnExportExcel" class="btn btn-primary"
+                    title="Descarregar fitxer Excel (.xlsx) amb fórmules i estils condicionals">
+                    <i data-lucide="file-spreadsheet"></i>
+                    <span>Descarregar Excel</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI / Status Strip -->
+        <section class="kpi-strip">
+            <div class="kpi-card">
+                <span class="kpi-label">Total persones</span>
+                <span id="kpiTotalPersons" class="kpi-value">0</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Amb dret de vot</span>
+                <span id="kpiVotingPersons" class="kpi-value">0</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Membres únics</span>
+                <span id="kpiTotalMembers" class="kpi-value">0</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Partícips únics</span>
+                <span id="kpiTotalParticips" class="kpi-value">0</span>
+            </div>
+            <div id="kpiStatusCard" class="kpi-card kpi-status">
+                <span class="kpi-label">Estat càlcul</span>
+                <span id="kpiStatusText" class="kpi-value">Correcte (100.00%)</span>
+            </div>
+        </section>
+
+        <!-- Sheet Tabs + Toolbar -->
+        <section class="workspace-card">
+            <div class="tabs-bar">
+                <div class="tabs-group" role="tablist">
+                    <button class="tab-btn active" data-tab="persones" role="tab" aria-selected="true">
+                        <i data-lucide="users"></i>
+                        <span>Persones OGS</span>
+                        <span id="badgePersones" class="tab-badge">0</span>
+                    </button>
+                    <button class="tab-btn" data-tab="membres" role="tab" aria-selected="false">
+                        <i data-lucide="shield-check"></i>
+                        <span>Membres OGS</span>
+                        <span id="badgeMembres" class="tab-badge">0</span>
+                        <span id="badgeMembresWarn" class="tab-warn hidden"
+                            title="Hi ha membres sense dret de vot informat">!</span>
+                    </button>
+                    <button class="tab-btn" data-tab="particips" role="tab" aria-selected="false">
+                        <i data-lucide="building-2"></i>
+                        <span>Partícips</span>
+                        <span id="badgeParticips" class="tab-badge">0</span>
+                    </button>
+                </div>
+
+                <div class="tab-tools">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="tableSearch" placeholder="Filtrar files...">
+                    </div>
+                    <button id="btnAddVacants" class="btn btn-sm btn-secondary" title="Afegir múltiples files amb Nom persona = Vacant">
+                        <i data-lucide="users"></i>
+                        <span>Afegir n files vacants</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Alert Banner when Dret de vot is missing -->
+            <div id="missingVoteBanner" class="alert-banner hidden">
+                <i data-lucide="alert-triangle"></i>
+                <div>
+                    <strong>Falta informar el dret de vot:</strong>
+                    <span id="missingVoteMsg">Hi ha membres a la pestanya "Membres OGS" sense Dret de vot (SI/NO). Les
+                        files afectades es marquen en vermell igual que a l'Excel.</span>
+                </div>
+                <button id="btnGoMembres" class="btn btn-sm btn-danger-outline">Anar a Membres OGS</button>
+            </div>
+
+            <!-- Contextual Selection Bar -->
+            <div id="selectionBar" class="selection-bar hidden">
+                <div class="selection-info">
+                    <i data-lucide="check-square"></i>
+                    <span id="selectionCountText">0 files seleccionades</span>
+                    <span class="selection-hint">(prem <kbd>Maj</kbd> + clic per seleccionar un rang)</span>
+                </div>
+                <div class="selection-actions">
+                    <button id="btnCopySelected" class="btn btn-sm btn-secondary">
+                        <i data-lucide="copy"></i>
+                        <span>Copiar per a Excel</span>
+                    </button>
+                    <button id="btnDeleteSelected" class="btn btn-sm btn-danger-outline">
+                        <i data-lucide="trash-2"></i>
+                        <span>Eliminar seleccionades</span>
+                    </button>
+                    <button id="btnClearSelection" class="btn-icon" title="Deseleccionar">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab 1: Persones OGS -->
+            <div id="panel-persones" class="tab-panel active">
+                <div class="table-scroll">
+                    <table class="excel-table" id="tablePersones">
+                        <thead>
+                            <tr>
+                                <th class="col-check"><input type="checkbox" id="selectAllPersones" title="Seleccionar totes les files visibles"></th>
+                                <th class="th-editable" style="width: 22%;" title="Camp editable">
+                                    <span class="th-inner"><span>Nom persona</span><i data-lucide="pencil" class="th-icon edit"></i></span>
+                                </th>
+                                <th class="th-editable" style="width: 30%;" title="Camp editable">
+                                    <span class="th-inner"><span>Membre</span><i data-lucide="pencil" class="th-icon edit"></i></span>
+                                </th>
+                                <th class="th-editable" style="width: 26%;" title="Camp editable">
+                                    <span class="th-inner"><span>Partícip</span><i data-lucide="pencil" class="th-icon edit"></i></span>
+                                </th>
+                                <th class="th-calc col-zone-start" style="width: 12%;" title="Calculat automàticament segons Membres OGS">
+                                    <span class="th-inner"><span>Dret de vot</span><i data-lucide="lock" class="th-icon calc"></i></span>
+                                </th>
+                                <th class="th-calc num-col" style="width: 10%;" title="Calculat automàticament">
+                                    <span class="th-inner right"><i data-lucide="lock" class="th-icon calc"></i><span>Percentatge</span></span>
+                                </th>
+                                <th class="col-actions"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyPersones"></tbody>
+                    </table>
+                </div>
+                <div class="panel-footer">
+                    <span class="hint-text">Consell: prem <kbd>Tab</kbd> per moure't, <kbd>Enter</kbd> al final per afegir fila, o enganxa (<kbd>Ctrl+V</kbd>) files copiades d'Excel.</span>
+                </div>
+            </div>
+
+            <!-- Tab 2: Membres OGS -->
+            <div id="panel-membres" class="tab-panel">
+                <div class="info-note">
+                    <i data-lucide="info"></i>
+                    <span>Aquesta pestanya es genera automàticament amb les combinacions úniques de
+                        <strong>Membre</strong> i <strong>Partícip</strong> de <em>Persones OGS</em> (equivalent a
+                        <code>UNIQUE('Persones OGS'!B:C)</code>). Indica <strong>SI</strong> o <strong>NO</strong> al
+                        <em>Dret de vot</em>.</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="excel-table" id="tableMembres">
+                        <thead>
+                            <tr>
+                                <th class="col-check"><input type="checkbox" id="selectAllMembres" title="Seleccionar totes les files visibles"></th>
+                                <th class="th-calc" style="width: 40%;" title="Generat automàticament des de Persones OGS">
+                                    <span class="th-inner"><span>Membre</span><i data-lucide="lock" class="th-icon calc"></i></span>
+                                </th>
+                                <th class="th-calc" style="width: 32%;" title="Generat automàticament des de Persones OGS">
+                                    <span class="th-inner"><span>Partícip</span><i data-lucide="lock" class="th-icon calc"></i></span>
+                                </th>
+                                <th class="th-editable col-zone-start" style="width: 12%;" title="Camp editable">
+                                    <span class="th-inner"><span>Dret de vot</span><i data-lucide="pencil" class="th-icon edit"></i></span>
+                                </th>
+                                <th class="th-calc col-zone-start num-col" style="width: 8%;" title="Calculat automàticament">
+                                    <span class="th-inner right"><i data-lucide="lock" class="th-icon calc"></i><span>Persones</span></span>
+                                </th>
+                                <th class="th-calc num-col" style="width: 8%;" title="Calculat automàticament">
+                                    <span class="th-inner right"><i data-lucide="lock" class="th-icon calc"></i><span>Percentatge</span></span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMembres"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 3: Partícips -->
+            <div id="panel-particips" class="tab-panel">
+                <div class="info-note">
+                    <i data-lucide="info"></i>
+                    <span>Aquesta pestanya agrupa automàticament els <strong>Partícips</strong> únics de <em>Persones
+                            OGS</em> (equivalent a <code>UNIQUE('Persones OGS'!C:C)</code>) i en suma les persones i el
+                        percentatge total.</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="excel-table" id="tableParticips">
+                        <thead>
+                            <tr>
+                                <th class="col-check"><input type="checkbox" id="selectAllParticips" title="Seleccionar totes les files visibles"></th>
+                                <th class="th-calc" style="width: 68%;" title="Generat automàticament des de Persones OGS">
+                                    <span class="th-inner"><span>Partícip</span><i data-lucide="lock" class="th-icon calc"></i></span>
+                                </th>
+                                <th class="th-calc num-col" style="width: 16%;" title="Calculat automàticament">
+                                    <span class="th-inner right"><i data-lucide="lock" class="th-icon calc"></i><span>Núm persones</span></span>
+                                </th>
+                                <th class="th-calc num-col" style="width: 16%;" title="Calculat automàticament">
+                                    <span class="th-inner right"><i data-lucide="lock" class="th-icon calc"></i><span>Percentatge</span></span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyParticips"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Floating Excel-style Combo Menu -->
+    <div id="comboMenu" class="combo-menu hidden" role="listbox"></div>
+
+    <!-- Modal: API Entity Picker -->
+    <div id="apiModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 id="apiModalTitle">Carregar entitat des de Dades Obertes</h2>
+                    <p class="modal-sub">Dades en temps real de <code>analisi.transparenciacatalunya.cat</code></p>
+                </div>
+                <button id="btnCloseApiModal" class="btn-icon" title="Tancar">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div id="apiLoadingState" class="api-loading hidden">
+                    <div class="spinner"></div>
+                    <p id="apiLoadingText">Descarregant dades de la Generalitat...</p>
+                </div>
+
+                <div id="apiErrorState" class="api-error hidden">
+                    <i data-lucide="wifi-off"></i>
+                    <p id="apiErrorText"></p>
+                    <button id="btnRetryApi" class="btn btn-sm btn-primary">Tornar a intentar</button>
+                </div>
+
+                <div id="apiPickerContent" class="hidden">
+                    <div class="modal-search-row">
+                        <div class="search-box full">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="apiEntitySearch"
+                                placeholder="Cerca per nom d'entitat o número de registre...">
+                        </div>
+                        <button id="btnRefreshApi" class="btn btn-sm btn-secondary"
+                            title="Tornar a descarregar de l'API">
+                            <i data-lucide="refresh-cw"></i>
+                        </button>
+                    </div>
+                    <div id="apiEntityCount" class="api-count"></div>
+                    <div id="apiEntityList" class="entity-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Afegir n files vacants -->
+    <div id="vacantsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vacantsModalTitle">
+        <div class="modal-card modal-sm">
+            <div class="modal-header">
+                <div>
+                    <h2 id="vacantsModalTitle">Afegir files vacants</h2>
+                    <p class="modal-sub">Crea múltiples files a <em>Persones OGS</em> amb nom <strong>Vacant</strong>.</p>
+                </div>
+                <button id="btnCloseVacantsModal" class="btn-icon" title="Tancar">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="vacantsForm" class="modal-body">
+                <div class="form-field">
+                    <label for="vacantsCount">Número de persones <span class="req">*</span></label>
+                    <input type="number" id="vacantsCount" min="1" max="500" step="1" value="1" required>
+                </div>
+                <div class="form-field">
+                    <label for="vacantsMembre">Membre <span class="opt">(opcional)</span></label>
+                    <input type="text" id="vacantsMembre" list="vacantsMembresList" placeholder="Deixa en blanc o escriu/tria un membre">
+                    <datalist id="vacantsMembresList"></datalist>
+                </div>
+                <div class="form-field">
+                    <label for="vacantsParticip">Partícip <span class="opt">(opcional)</span></label>
+                    <input type="text" id="vacantsParticip" list="vacantsParticipsList" placeholder="Deixa en blanc o escriu/tria un partícip">
+                    <datalist id="vacantsParticipsList"></datalist>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="btnCancelVacants" class="btn btn-secondary">Cancel·lar</button>
+                    <button type="submit" class="btn btn-primary">Afegir files</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- App Scripts (classic scripts for file:// compatibility without server) -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/calculator.js"></script>
+    <script src="js/excel-export.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
