@@ -1498,21 +1498,31 @@
                 }
                 
                 let excelPath = "";
-                let currentPath = decodeURIComponent(window.location.pathname);
-                
-                // Comprovem si estem accedint/treballant sobre la unitat de xarxa de la Generalitat
-                const isNetworkShare = directoryHandle.name === "Sessions_Govern" || 
-                                       window.location.protocol !== "file:" || 
-                                       window.location.host === "03.fitxers.ctti.intranet.gencat.cat" || 
-                                       currentPath.includes("F1051 Seguiment Entitats");
-                
-                if (isNetworkShare) {
-                    excelPath = "d:/34761933D/OneDrive - Generalitat de Catalunya/Documents (PROVES) - SDG Entitats/01. Consulta de dades del RSP/00. Seguiment i control/Sessions_Govern/Sessions Govern Sincronitzat - v2.xlsx";
+                let currentPath = decodeURIComponent(window.location.pathname).replace(/\\/g, '/');
+                if (currentPath.startsWith('/') && currentPath.charAt(2) === ':') {
+                    currentPath = currentPath.substring(1);
+                }
+
+                const relativeExcelInOneDrive = "Documents (PROVES) - SDG Entitats/01. Consulta de dades del RSP/00. Seguiment i control/Sessions_Govern/Sessions Govern Sincronitzat - v2.xlsx";
+                const oneDriveMatch = currentPath.match(/^(.*?\/OneDrive - Generalitat de Catalunya)(?:\/|$)/i);
+
+                if (oneDriveMatch) {
+                    // L'app s'està executant des del OneDrive de qualsevol usuari: construïm la ruta dinàmicament
+                    excelPath = `${oneDriveMatch[1]}/${relativeExcelInOneDrive}`;
+                } else if (directoryHandle.name === "Sessions_Govern" || window.location.protocol !== "file:") {
+                    // Si s'executa fora de OneDrive (p. ex. carpeta local de proves), recuperem o demanem la ruta pròpia de l'usuari
+                    let savedPath = localStorage.getItem('sigov_excel_path');
+                    if (!savedPath) {
+                        const input = prompt(
+                            "Indica la ruta local de OneDrive o l'enllaç de SharePoint (https://...) del fitxer 'Sessions Govern Sincronitzat - v2.xlsx':\n\n(Consell: a l'Explorador de Windows pots fer clic dret sobre el fitxer -> 'Copia com a camí d'accés')"
+                        );
+                        if (!input || !input.trim()) return;
+                        savedPath = input.trim().replace(/^["']|["']$/g, '');
+                        localStorage.setItem('sigov_excel_path', savedPath);
+                    }
+                    excelPath = savedPath;
                 } else {
                     // Estem executant localment (file:///) i hem seleccionat una altra carpeta local (o per proves)
-                    if (currentPath.startsWith('/') && currentPath.charAt(2) === ':') {
-                        currentPath = currentPath.substring(1);
-                    }
                     const parts = currentPath.split('/');
                     parts.pop(); // index.html
                     parts.pop(); // v2
@@ -1523,7 +1533,9 @@
                 // Utilitzem el protocol natiu d'Office de Windows per obrir directament en mode edició (ofe)
                 const formattedPath = excelPath.replace(/\\/g, '/');
                 let officeUrl;
-                if (formattedPath.startsWith('//')) {
+                if (formattedPath.startsWith('http://') || formattedPath.startsWith('https://')) {
+                    officeUrl = `ms-excel:ofe|u|${formattedPath}`;
+                } else if (formattedPath.startsWith('//')) {
                     // Camí UNC de xarxa: file://server/share/... (eliminem els primers slashes per no duplicar-los a file://)
                     const cleanUnc = formattedPath.substring(2);
                     officeUrl = `ms-excel:ofe|u|file://${encodeURI(cleanUnc)}`;
