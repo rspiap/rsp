@@ -1503,24 +1503,12 @@
                     currentPath = currentPath.substring(1);
                 }
 
-                const relativeExcelInOneDrive = "Documents (PROVES) - SDG Entitats/01. Consulta de dades del RSP/00. Seguiment i control/Sessions_Govern/Sessions Govern Sincronitzat - v2.xlsx";
+                const sharepointExcelUrl = "https://gencat.sharepoint.com/sites/SDGEntitats/Documents%20compartits/01.%20Consulta%20de%20dades%20del%20RSP/00.%20Seguiment%20i%20control/Sessions_Govern/Sessions%20Govern%20Sincronitzat%20-%20v2.xlsx";
                 const oneDriveMatch = currentPath.match(/^(.*?\/OneDrive - Generalitat de Catalunya)(?:\/|$)/i);
 
-                if (oneDriveMatch) {
-                    // L'app s'està executant des del OneDrive de qualsevol usuari: construïm la ruta dinàmicament
-                    excelPath = `${oneDriveMatch[1]}/${relativeExcelInOneDrive}`;
-                } else if (directoryHandle.name === "Sessions_Govern" || window.location.protocol !== "file:") {
-                    // Si s'executa fora de OneDrive (p. ex. carpeta local de proves), recuperem o demanem la ruta pròpia de l'usuari
-                    let savedPath = localStorage.getItem('sigov_excel_path');
-                    if (!savedPath) {
-                        const input = prompt(
-                            "Indica la ruta local de OneDrive o l'enllaç de SharePoint (https://...) del fitxer 'Sessions Govern Sincronitzat - v2.xlsx':\n\n(Consell: a l'Explorador de Windows pots fer clic dret sobre el fitxer -> 'Copia com a camí d'accés')"
-                        );
-                        if (!input || !input.trim()) return;
-                        savedPath = input.trim().replace(/^["']|["']$/g, '');
-                        localStorage.setItem('sigov_excel_path', savedPath);
-                    }
-                    excelPath = savedPath;
+                if (oneDriveMatch || directoryHandle.name === "Sessions_Govern" || window.location.protocol !== "file:") {
+                    // Obrim directament l'Excel de SharePoint (vàlid per a tots els usuaris sense dependre de rutes locals)
+                    excelPath = sharepointExcelUrl;
                 } else {
                     // Estem executant localment (file:///) i hem seleccionat una altra carpeta local (o per proves)
                     const parts = currentPath.split('/');
