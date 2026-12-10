@@ -6,6 +6,7 @@ window.RSP = window.RSP || {};
 
 (function (RSP) {
     const STORAGE_KEY = "rsp_percentatges_ogs_v1";
+    const THEME_KEY = "rsp_theme_v1";
 
     const state = {
         entityId: null,
@@ -68,6 +69,7 @@ window.RSP = window.RSP || {};
         els.excelFileInput = document.getElementById("excelFileInput");
         els.btnNewBlank = document.getElementById("btnNewBlank");
         els.btnExportExcel = document.getElementById("btnExportExcel");
+        els.btnToggleTheme = document.getElementById("btnToggleTheme");
 
         els.apiModal = document.getElementById("apiModal");
         els.btnCloseApiModal = document.getElementById("btnCloseApiModal");
@@ -291,7 +293,7 @@ window.RSP = window.RSP || {};
                 <tr data-idx="${idx}" class="${isSelected ? "row-selected" : ""}">
                     <td class="col-check"><input type="checkbox" class="row-check" data-tab="persones" data-idx="${idx}" ${isSelected ? "checked" : ""}></td>
                     <td class="cell-editable">
-                        <input type="text" class="cell-input" data-field="nom" value="${escapeAttr(p.nom)}" placeholder="Nom persona o Vacant">
+                        <input type="text" class="cell-input" data-field="nom" value="${escapeAttr(p.nom)}" placeholder="Nom persona o No informat">
                     </td>
                     <td class="cell-editable ${errClass}" data-cell="membre">
                         <div class="combo-wrap">
@@ -602,14 +604,14 @@ window.RSP = window.RSP || {};
             const membre = els.vacantsMembre.value.trim();
             const particip = els.vacantsParticip.value.trim();
             for (let i = 0; i < count; i++) {
-                state.persones.push({ nom: "Vacant", membre, particip });
+                state.persones.push({ nom: "No informat", membre, particip });
             }
             saveState();
             closeVacantsModal();
             switchTab("persones");
             renderAll();
             showToast(
-                count === 1 ? "Afegida 1 fila vacant" : `Afegides ${count} files vacants`,
+                count === 1 ? "Afegida 1 fila" : `Afegides ${count} files`,
                 "success"
             );
         });
@@ -909,6 +911,11 @@ window.RSP = window.RSP || {};
             }
         });
 
+        els.btnToggleTheme.addEventListener("click", () => {
+            const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+            applyTheme(current === "dark" ? "light" : "dark", true);
+        });
+
         // Modal events
         els.btnCloseApiModal.addEventListener("click", () => els.apiModal.classList.add("hidden"));
         els.apiModal.addEventListener("click", (e) => {
@@ -1172,8 +1179,33 @@ window.RSP = window.RSP || {};
         return escapeHtml(str).replace(/'/g, "&#39;");
     }
 
+    function applyTheme(theme, persist = false) {
+        const isDark = theme === "dark";
+        document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+        if (persist) {
+            try {
+                localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+            } catch (e) {}
+        }
+        if (els.btnToggleTheme) {
+            els.btnToggleTheme.innerHTML = `<i data-lucide="${isDark ? "sun" : "moon"}"></i>`;
+            els.btnToggleTheme.title = isDark ? "Canviar a mode clar" : "Canviar a mode fosc";
+            if (window.lucide) lucide.createIcons({ root: els.btnToggleTheme });
+        }
+    }
+
+    function initTheme() {
+        let saved = null;
+        try {
+            saved = localStorage.getItem(THEME_KEY);
+        } catch (e) {}
+        const preferredDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(saved || (preferredDark ? "dark" : "light"), false);
+    }
+
     function init() {
         cacheDom();
+        initTheme();
         loadState();
         bindEvents();
         renderAll();

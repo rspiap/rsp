@@ -57,6 +57,9 @@
                     <i data-lucide="file-spreadsheet"></i>
                     <span>Descarregar Excel</span>
                 </button>
+                <button id="btnToggleTheme" class="btn btn-secondary btn-theme" title="Canviar entre mode clar i mode fosc" aria-label="Canviar tema">
+                    <i data-lucide="moon"></i>
+                </button>
             </div>
         </header>
 
@@ -112,9 +115,9 @@
                         <i data-lucide="search"></i>
                         <input type="text" id="tableSearch" placeholder="Filtrar files...">
                     </div>
-                    <button id="btnAddVacants" class="btn btn-sm btn-secondary" title="Afegir múltiples files amb Nom persona = Vacant">
+                    <button id="btnAddVacants" class="btn btn-sm btn-secondary" title="Afegir múltiples files amb Nom persona = No informat">
                         <i data-lucide="users"></i>
-                        <span>Afegir n files vacants</span>
+                        <span>Afegir n files</span>
                     </button>
                 </div>
             </div>
@@ -299,13 +302,13 @@
         </div>
     </div>
 
-    <!-- Modal: Afegir n files vacants -->
+    <!-- Modal: Afegir n files -->
     <div id="vacantsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vacantsModalTitle">
         <div class="modal-card modal-sm">
             <div class="modal-header">
                 <div>
-                    <h2 id="vacantsModalTitle">Afegir files vacants</h2>
-                    <p class="modal-sub">Crea múltiples files a <em>Persones OGS</em> amb nom <strong>Vacant</strong>.</p>
+                    <h2 id="vacantsModalTitle">Afegir files</h2>
+                    <p class="modal-sub">Crea múltiples files a <em>Persones OGS</em> amb nom <strong>No informat</strong>.</p>
                 </div>
                 <button id="btnCloseVacantsModal" class="btn-icon" title="Tancar">
                     <i data-lucide="x"></i>

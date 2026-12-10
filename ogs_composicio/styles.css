@@ -23,6 +23,178 @@
     --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
 }
 
+[data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-muted: #1e293b;
+    --border: #263244;
+    --border-strong: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --primary-soft: rgba(59, 130, 246, 0.16);
+    --accent: #14b8a6;
+    --accent-hover: #0d9488;
+    --accent-soft: rgba(20, 184, 166, 0.14);
+    --danger: #f87171;
+    --danger-bg: rgba(239, 68, 68, 0.16);
+    --success: #4ade80;
+    --success-bg: rgba(34, 197, 94, 0.16);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.btn-theme {
+    padding: 9px 10px;
+}
+
+/* Dark mode component overrides */
+[data-theme="dark"] .excel-table thead th,
+[data-theme="dark"] .excel-table thead th.th-editable {
+    background: #1a2436;
+    color: var(--text);
+}
+
+[data-theme="dark"] .excel-table thead th.th-calc {
+    background: #162032;
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .col-zone-start {
+    border-left-color: #334155 !important;
+}
+
+[data-theme="dark"] .col-check,
+[data-theme="dark"] .col-actions {
+    background: #162032;
+}
+
+[data-theme="dark"] .excel-table tbody td.cell-editable {
+    background: #111827;
+}
+
+[data-theme="dark"] .excel-table tbody td.cell-calculated {
+    background: #0f172a;
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .excel-table tbody td.cell-calculated .cell-readonly {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .excel-table tbody tr:hover td.cell-editable {
+    background: #162033;
+}
+
+[data-theme="dark"] .excel-table tbody tr:hover td.cell-calculated {
+    background: #1a2436;
+}
+
+[data-theme="dark"] .cell-input:hover,
+[data-theme="dark"] .cell-select:hover,
+[data-theme="dark"] .cell-input:focus,
+[data-theme="dark"] .cell-select:focus {
+    background: #1e293b;
+    color: var(--text);
+}
+
+[data-theme="dark"] .cell-select option {
+    background: #111827;
+    color: var(--text);
+}
+
+[data-theme="dark"] .cell-select.vote-empty {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fca5a5;
+}
+
+[data-theme="dark"] .excel-table tbody tr.ghost-row td.cell-editable {
+    background: #131c2e;
+}
+
+[data-theme="dark"] .excel-table tbody tr.row-selected td.cell-editable,
+[data-theme="dark"] .excel-table tbody tr.row-selected td.cell-calculated,
+[data-theme="dark"] .excel-table tbody tr.row-selected td.col-check,
+[data-theme="dark"] .excel-table tbody tr.row-selected td.col-actions {
+    background: rgba(59, 130, 246, 0.18) !important;
+}
+
+[data-theme="dark"] .selection-bar {
+    background: rgba(59, 130, 246, 0.14);
+    border-bottom-color: rgba(59, 130, 246, 0.3);
+    color: #bfdbfe;
+}
+
+[data-theme="dark"] .alert-banner {
+    background: rgba(239, 68, 68, 0.14);
+    border-bottom-color: rgba(248, 113, 113, 0.3);
+    color: #fecaca;
+}
+
+[data-theme="dark"] .kpi-status.ok {
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(74, 222, 128, 0.35);
+}
+
+[data-theme="dark"] .kpi-status.error {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+[data-theme="dark"] .info-note {
+    background: #162032;
+}
+
+[data-theme="dark"] .info-note code,
+[data-theme="dark"] .tab-badge,
+[data-theme="dark"] .entity-id {
+    background: #1e293b;
+    color: #cbd5e1;
+}
+
+[data-theme="dark"] .tab-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .entity-item {
+    background: var(--surface);
+}
+
+[data-theme="dark"] .entity-item:hover {
+    background: var(--primary-soft);
+}
+
+[data-theme="dark"] .form-field input {
+    background: #1e293b;
+    color: var(--text);
+}
+
+[data-theme="dark"] kbd {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+[data-theme="dark"] .btn-primary-outline {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #93c5fd;
+}
+
+[data-theme="dark"] .btn-danger-outline {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(248, 113, 113, 0.4);
+    color: #fca5a5;
+}
+
+[data-theme="dark"] td.cf-error-red .cell-input:hover,
+[data-theme="dark"] td.cf-error-red .cell-input:focus {
+    background: #1e293b;
+    color: #f1f5f9 !important;
+}
+
 * {
     box-sizing: border-box;
 }

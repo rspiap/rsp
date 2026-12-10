@@ -84,13 +84,13 @@ window.RSP = window.RSP || {};
                 const qual = p.qualificador_de_persona_f_sica_jur_dica_o_vacant;
                 let pName = "";
                 if (qual === "Vacant") {
-                    pName = "Vacant";
+                    pName = "No informat";
                 } else if (qual === "P. Jurídica") {
                     pName = `${p.nom_representant_p_jur_dica || ""} ${p.cognoms_representant_p_jur_dica || ""}`.trim();
                     if (!pName) pName = p.denominaci_social || "P. Jurídica";
                 } else {
                     pName = `${p.nom || ""} ${p.cognoms || ""}`.trim();
-                    if (!pName) pName = "Vacant";
+                    if (!pName) pName = "No informat";
                 }
                 personByMember.get(mName).push(pName);
             });
@@ -126,9 +126,9 @@ window.RSP = window.RSP || {};
                     rows.push({ nom, membre: mName, particip: participName });
                 });
 
-                // Si falten places fins a nombre_de_membres, s'informen com a "Vacant"
+                // Si falten places fins a nombre_de_membres, s'informen com a "No informat"
                 for (let i = assignedPersons.length; i < expectedCount; i++) {
-                    rows.push({ nom: "Vacant", membre: mName, particip: participName });
+                    rows.push({ nom: "No informat", membre: mName, particip: participName });
                 }
 
                 // Si el membre té 0 persones i 0 expectedCount, no s'afegeix fila a Persones OGS (o sí? A l'Excel només hi ha persones/places)
