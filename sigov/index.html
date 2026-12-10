@@ -1186,24 +1186,34 @@
                     })).filter(e => e.norm.length > 3);
                 } catch (e) { console.error("Error RSP:", e); }
 
-                // 2. Entitats locals (Excel)
+                // 2. Entitats locals (Excel) amb timeout de seguretat per evitar bloquejos si OneDrive/xarxa triga
                 desc.innerText = "Carregant entitats locals des de l'Excel...";
                 
-                // Comprovem si tenim permís real de lectura/escriptura per llegir el CSV d'extres
                 let hasPermission = false;
-                if (directoryHandle) {
-                    try {
-                        const permState = await directoryHandle.queryPermission({ mode: 'readwrite' });
-                        hasPermission = (permState === 'granted');
-                    } catch (permErr) {
-                        console.warn("Error comprovant permisos per a entitats:", permErr);
+                const loadLocalWithTimeout = async () => {
+                    if (directoryHandle) {
+                        try {
+                            const permState = await directoryHandle.queryPermission({ mode: 'readwrite' });
+                            hasPermission = (permState === 'granted');
+                        } catch (permErr) {
+                            console.warn("Error comprovant permisos per a entitats:", permErr);
+                        }
                     }
-                }
+                    if (hasPermission) {
+                        return await loadEntitiesFromExcel(allowPermissionRequest);
+                    }
+                    return [];
+                };
 
-                if (hasPermission) {
-                    manualEntities = await loadEntitiesFromExcel(allowPermissionRequest);
-                } else {
+                try {
+                    const timeoutPromise = new Promise((_, reject) =>
+                        setTimeout(() => reject(new Error("Timeout accedint a la carpeta local")), 6000)
+                    );
+                    manualEntities = await Promise.race([loadLocalWithTimeout(), timeoutPromise]);
+                } catch (localErr) {
+                    console.warn("No s'han pogut carregar les entitats locals a temps:", localErr);
                     manualEntities = [];
+                    hasPermission = false;
                 }
 
                 const extraEntities = manualEntities.map(name => ({
@@ -1497,7 +1507,7 @@
                                        currentPath.includes("F1051 Seguiment Entitats");
                 
                 if (isNetworkShare) {
-                    excelPath = "//03.FITXERS.CTTI.INTRANET.GENCAT.CAT/0301_EIFBCN001W_f20in$/F0815_ SG_SEPG/F1051 Seguiment Entitats/Quadres de control d'informes i expedients/RSP/Sessions_Govern/Sessions Govern Sincronitzat - v2.xlsx";
+                    excelPath = "d:/34761933D/OneDrive - Generalitat de Catalunya/Documents (PROVES) - SDG Entitats/01. Consulta de dades del RSP/00. Seguiment i control/Sessions_Govern/Sessions Govern Sincronitzat - v2.xlsx";
                 } else {
                     // Estem executant localment (file:///) i hem seleccionat una altra carpeta local (o per proves)
                     if (currentPath.startsWith('/') && currentPath.charAt(2) === ':') {
@@ -1718,6 +1728,8 @@
                 directoryHandle = await window.showDirectoryPicker({
                     startIn: directoryHandle || 'downloads'
                 });
+                dataFolderHandle = null;
+                excelFileHandle = null;
                 await saveHandle(directoryHandle, 'last_folder');
                 // Tanquem el modal de benvinguda si estava obert
                 document.getElementById('welcomeModal').style.display = 'none';
